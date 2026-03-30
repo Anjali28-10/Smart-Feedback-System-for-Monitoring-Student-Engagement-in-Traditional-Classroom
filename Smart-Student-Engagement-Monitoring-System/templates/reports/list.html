@@ -1,0 +1,65 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Reports - Student Engagement Monitor{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/dashboard.css' %}">
+{% endblock %}
+
+{% block content %}
+<main class="container">
+    <section class="hero">
+        <h2 class="hero-title">Analysis Reports</h2>
+        <p class="hero-subtitle">Download and view generated engagement reports</p>
+    </section>
+
+    <div class="glass-card">
+        {% if reports %}
+        <div style="display:grid; gap:var(--spacing-md);">
+            {% for report in reports %}
+            <div
+                style="display:grid; grid-template-columns:2fr 1fr 1fr auto; gap:var(--spacing-md); align-items:center; padding:var(--spacing-md); background:var(--glass-dark-bg); border-radius:var(--radius-md);">
+                <div>
+                    <div style="font-weight:600; margin-bottom:4px;">{{ report.session.title }}</div>
+                    <div style="font-size:0.85rem; color:rgba(255,255,255,0.6);">
+                        Generated:{{ report.generated_at|date:"M d, Y - h:i A" }}
+                    </div>
+                </div>
+
+                <div style="text-align:center;">
+                    <div style="font-size:0.75rem; color:rgba(255,255,255,0.6); margin-bottom:4px;">Engagement Score
+                    </div>
+                    <div
+                        style="font-size:1.5rem; font-weight:700; color:{% if report.avg_engagement_score >= 70 %}#22c55e{% elif report.avg_engagement_score >= 50 %}#fbbf24{% else %}#ef4444{% endif %};">
+                        {{ report.avg_engagement_score|floatformat:1 }}%
+                    </div>
+                </div>
+
+                <div style="text-align:center;">
+                    <div style="font-size:0.75rem; color:rgba(255,255,255,0.6); margin-bottom:4px;">Total Students
+                    </div>
+                    <div style="font-size:1.5rem; font-weight:700;">{{ report.unique_students_identified }}</div>
+                </div>
+
+                <div style="display:flex; gap:8px;">
+                    <a href="{% url 'reports:view' report.id %}" class="btn btn-primary"
+                        style="padding:8px 16px; font-size:0.85rem;">View</a>
+                    {% if report.pdf_file %}
+                    <a href="{% url 'reports:download_pdf' report.id %}" class="btn btn-success"
+                        style="padding:8px 16px; font-size:0.85rem;">📄 PDF</a>
+                    {% endif %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-state-icon">📋</div>
+            <p>No reports generated yet.</p>
+            <a href="{% url 'dashboard' %}" class="btn btn-primary mt-3">Go to Dashboard</a>
+        </div>
+        {% endif %}
+    </div>
+</main>
+{% endblock %}

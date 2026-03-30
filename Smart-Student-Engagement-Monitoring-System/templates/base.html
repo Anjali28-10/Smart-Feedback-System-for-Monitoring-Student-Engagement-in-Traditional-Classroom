@@ -1,0 +1,81 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Student Engagement Monitor{% endblock %}</title>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Outfit:wght@600;700;800&display=swap"
+        rel="stylesheet">
+
+    <!-- Main Styles -->
+    <link rel="stylesheet" href="{% static 'css/main.css' %}">
+
+    <!-- Page-specific CSS -->
+    {% block extra_css %}{% endblock %}
+
+    <!-- Favicon -->
+    <link rel="icon"
+        href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📊</text></svg>">
+</head>
+
+<body>
+    <!-- Animated Background -->
+    <div class="bg-particles">
+        <div class="particle"></div>
+        <div class="particle"></div>
+        <div class="particle"></div>
+    </div>
+
+    <!-- Navigation -->
+    <nav class="navbar glass-card">
+        <h1 class="logo">📊 Engagement Monitor</h1>
+        <ul class="nav-links">
+            <li><a href="{% url 'dashboard' %}"
+                    class="{% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">Dashboard</a></li>
+          <!--  <li><a href="{% url 'monitoring:live_monitor' %}"
+                    class="{% if 'live' in request.path %}active{% endif %}">🎥 Live Monitor</a></li> -->
+            <li><a href="{% url 'monitoring:upload' %}"
+                    class="{% if 'upload' in request.path %}active{% endif %}">Upload Video</a></li>
+
+
+            <!-- <li><a href="{% url 'students:list' %}"
+                    class="{% if 'students' in request.path %}active{% endif %}">Students</a></li> -->
+
+
+            <li><a href="{% url 'reports:list' %}"
+                    class="{% if 'reports' in request.path %}active{% endif %}">Reports</a></li>
+            <!-- <li><a href="/admin/" target="_blank"
+                    style="background:var(--gradient-accent); padding:8px 16px; border-radius:8px;">Admin</a></li> -->
+        </ul>
+    </nav>
+
+    <!-- Messages -->
+    {% if messages %}
+    <div class="container" style="margin-top:1rem;">
+        {% for message in messages %}
+        <div class="message-alert glass-card"
+            style="padding:1rem; margin-bottom:0.5rem; {% if message.tags == 'error' %}border-left:4px solid var(--danger);{% elif message.tags == 'success' %}border-left:4px solid var(--success);{% else %}border-left:4px solid var(--info);{% endif %}">
+            {{ message }}
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- Main Content -->
+    {% block content %}{% endblock %}
+
+    <!-- Core JavaScript -->
+    <script src="{% static 'js/main.js' %}"></script>
+
+    <!-- Page-specific JavaScript -->
+    {% block extra_js %}{% endblock %}
+</body>
+
+</html>

@@ -1,0 +1,162 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Processing - {{ session.title }}{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/upload.css' %}">
+{% endblock %}
+
+{% block content %}
+<main class="container">
+    <div class="processing-container">
+        <div class="processing-card glass-card">
+            {% if session.status == 'completed' %}
+            <!-- Completed State -->
+            <div style="font-size:5rem; margin-bottom:1rem;">✅</div>
+            <h2 class="processing-title">Processing Complete!</h2>
+            <p class="processing-status">Video analysis has finished successfully</p>
+
+            <div class="processing-meta">
+                <div class="processing-meta-item">
+                    <div class="processing-meta-label">Duration</div>
+                    <div class="processing-meta-value">{{ session.get_duration_display }}</div>
+                </div>
+                <div class="processing-meta-item">
+                    <div class="processing-meta-label">Total Frames</div>
+                    <div class="processing-meta-value">{{ session.total_frames|default:"-" }}</div>
+                </div>
+                <div class="processing-meta-item">
+                    <div class="processing-meta-label">FPS</div>
+                    <div class="processing-meta-value">{{ session.fps|default:"-"|floatformat:0 }}</div>
+                </div>
+            </div>
+
+            <div style="margin-top:2rem;">
+                <a href="{% url 'monitoring:results' session.id %}" class="btn btn-primary"
+                    style="width:100%; font-size:1.1rem;">
+                    📊 View Results
+                </a>
+            </div>
+
+            {% elif session.status == 'failed' %}
+            <!-- Failed State -->
+            <div style="font-size:5rem; margin-bottom:1rem;">❌</div>
+            <h2 class="processing-title">Processing Failed</h2>
+            <p class="processing-status" style="color:var(--danger);">An error occurred during video processing</p>
+
+            {% if session.error_message %}
+            <div
+                style="margin-top:1rem; padding:1rem; background:rgba(239, 68, 68, 0.1); border:1px solid rgba(239, 68, 68, 0.3); border-radius:12px; text-align:left;">
+                <strong>Error Details:</strong><br>
+                {{ session.error_message }}
+            </div>
+            {% endif %}
+
+            <div style="margin-top:2rem; display:flex; gap:1rem;">
+                <a href="{% url 'monitoring:upload' %}" class="btn btn-primary" style="flex:1;">
+                    Try Again
+                </a>
+                <a href="{% url 'dashboard' %}" class="btn btn-outline" style="flex:1;">
+                    Go to Dashboard
+                </a>
+            </div>
+
+            {% elif session.status == 'pending' %}
+            <!-- Pending State -->
+            <div class="processing-spinner"></div>
+            <h2 class="processing-title">Initializing...</h2>
+            <p class="processing-status">Your video is queued for processing</p>
+
+            <div class="progress-container">
+                <div class="progress-bar-large">
+                    <div class="progress-bar-large-fill" id="progressBar" style="width:0%">
+                        <span class="progress-text" id="progressText">0%</span>
+                    </div>
+                </div>
+            </div>
+
+            {% else %}
+            <!-- Processing State -->
+            <div class="processing-spinner"></div>
+            <h2 class="processing-title">Analyzing Video...</h2>
+            <p class="processing-status">Detecting student behaviors and engagement patterns</p>
+
+            <div class="progress-container">
+                <div class="progress-bar-large">
+                    <div class="progress-bar-large-fill" id="progressBar" style="width:{{ session.progress }}%">
+                        <span class="progress-text" id="progressText">{{ session.progress }}%</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="processing-meta">
+                <div class="processing-meta-item">
+                    <div class="processing-meta-label">Session</div>
+                    <div class="processing-meta-value" style="font-size:1rem; color:rgba(255,255,255,0.9);">
+                        {{ session.title }}</div>
+                </div>
+            </div>
+
+            <div
+                style="margin-top:2rem; padding:1rem; background:rgba(33, 150, 243, 0.1); border:1px solid rgba(33, 150, 243, 0.3); border-radius:12px;">
+                <p style="margin:0; font-size:0.9rem; color:rgba(255,255,255,0.8);">
+                    ⏱️ Processing may take several minutes. Page will auto-refresh.
+                </p>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Back to Dashboard -->
+        {% if session.status != 'completed' and session.status != 'processing' %}
+        <div style="text-align:center; margin-top:2rem;">
+            <a href="{% url 'dashboard' %}" style="color:rgba(255,255,255,0.6); text-decoration:none;">
+                ← Back to Dashboard
+            </a>
+        </div>
+        {% endif %}
+    </div>
+</main>
+{% endblock %}
+
+{% block extra_js %}
+{% if session.status == 'processing' or session.status == 'pending' %}
+<script>
+    // Auto-refresh progress
+    let refreshInterval;
+
+    function updateProgress() {
+        fetch('{% url "monitoring:get_progress" session.id %}')
+            .then(response => response.json())
+            .then(data => {
+                const progressBar = document.getElementById('progressBar');
+                const progressText = document.getElementById('progressText');
+
+                if (progressBar && progressText) {
+                    progressBar.style.width = data.progress + '%';
+                    progressText.textContent = data.progress + '%';
+                }
+
+                // Redirect if completed
+                if (data.status === 'completed') {
+                    clearInterval(refreshInterval);
+                    window.location.href = '{% url "monitoring:results" session.id %}';
+                }
+
+                // Reload if failed
+                if (data.status === 'failed') {
+                    clearInterval(refreshInterval);
+                    window.location.reload();
+                }
+            })
+            .catch(error => console.error('Error fetching progress:', error));
+    }
+
+    // Update every 2 seconds
+    refreshInterval = setInterval(updateProgress, 2000);
+
+    // Initial update
+    updateProgress();
+</script>
+{% endif %}
+{% endblock %}

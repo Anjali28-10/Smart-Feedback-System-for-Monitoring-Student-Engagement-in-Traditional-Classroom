@@ -1,0 +1,207 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Live Monitor - Student Engagement Monitor{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/dashboard.css' %}">
+<style>
+    .live-container {
+        max-width: 1400px;
+        margin: 0 auto;
+    }
+
+    .live-video-section {
+        margin-bottom: var(--spacing-xl);
+    }
+
+    .live-video-container {
+        position: relative;
+        width: 100%;
+        background: #000;
+        border-radius: var(--radius-xl);
+        overflow: hidden;
+        box-shadow: var(--glass-shadow);
+    }
+
+    .live-video-container img {
+        width: 100%;
+        display: block;
+    }
+
+    .live-indicator {
+        position: absolute;
+        top: 20px;
+        left: 20px;
+        background: rgba(239, 68, 68, 0.9);
+        color: white;
+        padding: 8px 16px;
+        border-radius: var(--radius-full);
+        font-weight: 700;
+        font-size: var(--text-sm);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .live-dot {
+        width: 10px;
+        height: 10px;
+        background: white;
+        border-radius: 50%;
+        animation: pulse 1.5s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+
+        0%,
+        100% {
+            opacity: 1;
+        }
+
+        50% {
+            opacity: 0.3;
+        }
+    }
+
+    .alerts-panel {
+        margin-top: var(--spacing-lg);
+        max-height: 300px;
+        overflow-y: auto;
+    }
+
+    .alert-item {
+        padding: var(--spacing-sm);
+        background: rgba(239, 68, 68, 0.1);
+        border-left: 4px solid #ef4444;
+        margin-bottom: var(--spacing-xs);
+        border-radius: var(--radius-sm);
+        font-size: var(--text-sm);
+    }
+
+    .controls-section {
+        text-align: center;
+        margin-top: var(--spacing-lg);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<main class="container live-container">
+    <!-- Header -->
+    <div style="text-align:center; margin-bottom:var(--spacing-xl);">
+        <h2 class="hero-title">🎥 Live Engagement Monitoring</h2>
+        <p class="hero-subtitle">Real-time student behavior detection and analysis</p>
+    </div>
+
+    <!-- Video Feed -->
+    <section class="live-video-section glass-card">
+        <h3 style="margin-bottom:var(--spacing-md);">📹 Live Camera Feed</h3>
+        <div class="live-video-container">
+            <img src="{% url 'monitoring:video_feed' %}" alt="Live Feed" id="videoFeed">
+            <div class="live-indicator">
+                <div class="live-dot"></div>
+                LIVE
+            </div>
+        </div>
+    </section>
+
+    <!-- Live Statistics -->
+    <section>
+        <h3 style="margin-bottom:var(--spacing-md);">📊 Real-time Statistics</h3>
+        <div class="stats-grid">
+            <div class="stat-card" data-stat="attentive">
+                <div class="stat-icon">✅</div>
+                <div class="stat-value" id="attentiveCount">0</div>
+                <div class="stat-label">Attentive</div>
+            </div>
+            <div class="stat-card" data-stat="distracted">
+                <div class="stat-icon">📱</div>
+                <div class="stat-value" id="mobileCount">0</div>
+                <div class="stat-label">Mobile Phone</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">😴</div>
+                <div class="stat-value" id="sleepingCount">0</div>
+                <div class="stat-label">Sleeping</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">🚶</div>
+                <div class="stat-value" id="walkingCount">0</div>
+                <div class="stat-label">Walking</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon">💬</div>
+                <div class="stat-value" id="talkingCount">0</div>
+                <div class="stat-label">Talking</div>
+            </div>
+            <div class="stat-card" data-stat="distracted">
+                <div class="stat-icon">⚠️</div>
+                <div class="stat-value" id="distractedCount">0</div>
+                <div class="stat-label">Distracted</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Alerts Panel -->
+    <section class="glass-card alerts-panel">
+        <h3 style="margin-bottom:var(--spacing-md);">⚠️ Recent Alerts</h3>
+        <div id="alertsList">
+            <p style="color:rgba(255,255,255,0.5); text-align:center;">No alerts yet...</p>
+        </div>
+    </section>
+
+    <!-- Controls -->
+    <section class="controls-section">
+        <a href="{% url 'dashboard' %}" class="btn btn-outline">
+            ← Back to Dashboard
+        </a>
+    </section>
+</main>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Update statistics every 2 seconds
+    function updateStats() {
+        fetch('{% url "monitoring:live_stats" %}')
+            .then(response => response.json())
+            .then(data => {
+                // Update stat cards
+                if (data.stats) {
+                    document.getElementById('attentiveCount').textContent = data.stats.attentive || 0;
+                    document.getElementById('mobileCount').textContent = data.stats.mobile_phone || 0;
+                    document.getElementById('sleepingCount').textContent = data.stats.sleeping || 0;
+                    document.getElementById('walkingCount').textContent = data.stats.walking || 0;
+                    document.getElementById('talkingCount').textContent = data.stats.talking || 0;
+                    document.getElementById('distractedCount').textContent = data.stats.distracted || 0;
+                }
+
+                // Update alerts
+                if (data.alerts && data.alerts.length > 0) {
+                    const alertsList = document.getElementById('alertsList');
+                    alertsList.innerHTML = data.alerts.map(alert =>
+                        `<div class="alert-item">⚠️ ${alert}</div>`
+                    ).join('');
+                } else {
+                    const alertsList = document.getElementById('alertsList');
+                    if (alertsList.children.length === 0) {
+                        alertsList.innerHTML = '<p style="color:rgba(255,255,255,0.5); text-align:center;">No alerts yet...</p>';
+                    }
+                }
+            })
+            .catch(error => console.error('Error fetching stats:', error));
+    }
+
+    // Poll every 2 seconds
+    setInterval(updateStats, 2000);
+    updateStats(); // Initial update
+
+    // Handle video feed errors
+    document.getElementById('videoFeed').onerror = function () {
+        console.error('Video feed error - camera may not be available');
+        this.style.display = 'none';
+        this.parentElement.innerHTML += '<div style="padding:2rem; text-align:center; color:rgba(255,255,255,0.7);">📷 Camera not available. Please check camera permissions.</div>';
+    };
+</script>
+{% endblock %}

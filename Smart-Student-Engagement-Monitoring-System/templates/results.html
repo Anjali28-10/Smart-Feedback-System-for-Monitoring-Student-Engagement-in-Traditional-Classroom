@@ -1,0 +1,324 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Results - {{ session.title }}{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/dashboard.css' %}">
+<style>
+    .results-header {
+        margin-bottom: var(--spacing-xl);
+    }
+
+    .video-section {
+        margin-bottom: var(--spacing-xl);
+    }
+
+    .video-container {
+        position: relative;
+        width: 100%;
+        max-width: 900px;
+        margin: 0 auto;
+        background: #000;
+        border-radius: var(--radius-xl);
+        overflow: hidden;
+    }
+
+    .video-container video {
+        width: 100%;
+        display: block;
+    }
+
+    .behavior-breakdown {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: var(--spacing-md);
+        margin-bottom: var(--spacing-xl);
+    }
+
+    .behavior-item {
+        padding: var(--spacing-md);
+        background: var(--glass-dark-bg);
+        border: 1px solid var(--glass-border);
+        border-radius: var(--radius-md);
+        text-align: center;
+    }
+
+    .behavior-count {
+        font-size: var(--text-3xl);
+        font-weight: 800;
+        margin-bottom: 4px;
+    }
+
+    .behavior-label {
+        font-size: var(--text-sm);
+        color: rgba(255, 255, 255, 0.7);
+    }
+
+    .student-table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    .student-table th,
+    .student-table td {
+        padding: var(--spacing-sm);
+        text-align: left;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .student-table th {
+        font-weight: 700;
+        color: rgba(255, 255, 255, 0.9);
+    }
+
+    .student-table tr:hover {
+        background: rgba(255, 255, 255, 0.05);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<main class="container">
+    <!-- Results Header -->
+    <div class="results-header">
+        <h2 class="hero-title">Analysis Results</h2>
+        <p class="hero-subtitle">{{ session.title }}</p>
+        <div style="text-align:center; color:rgba(255,255,255,0.6);">
+            Uploaded:{{ session.uploaded_at|date:"M d, Y - h:i A" }}|
+            Duration:{{ session.get_duration_display }}|
+            Frames:{{ session.total_frames|default:"-" }}
+        </div>
+    </div>
+
+    <!-- Video Player (if processed video exists) -->
+    {% if session.processed_video %}
+    <section class="video-section glass-card">
+        <h3 style="margin-bottom:var(--spacing-md);">📹 Processed Video</h3>
+        <div class="video-container">
+            <video controls>
+                <source src="{{ session.processed_video.url }}" type="video/mp4">
+                Your browser does not support the video tag.
+            </video>
+        </div>
+    </section>
+    {% endif %}
+
+    <!-- Behavior Breakdown -->
+    <section>
+        <h3 style="margin-bottom:var(--spacing-md);">📊 Behavior Breakdown</h3>
+        <div class="behavior-breakdown">
+            <div class="behavior-item" style="border-left:4px solid #22c55e;">
+                <div class="behavior-count" style="color:#22c55e;">{{ behavior_stats.attentive.count|default:0 }}</div>
+                <div class="behavior-label">Attentive<br>
+                    ({{behavior_stats.attentive.percentage|default:0|floatformat:1}}%)</div>
+            </div>
+            <div class="behavior-item" style="border-left:4px solid #ef4444;">
+                <div class="behavior-count" style="color:#ef4444;">{{ behavior_stats.mobile_phone.count|default:0 }}
+                </div>
+                <div class="behavior-label">Mobile Phone<br>
+                    ({{behavior_stats.mobile_phone.percentage|default:0|floatformat:1 }}%)</div>
+            </div>
+            <div class="behavior-item" style="border-left:4px solid #3b82f6;">
+                <div class="behavior-count" style="color:#3b82f6;">{{ behavior_stats.sleeping.count|default:0 }}</div>
+                <div class="behavior-label">Sleeping<br>
+                    ({{behavior_stats.sleeping.percentage|default:0|floatformat:1}}%)</div>
+            </div>
+            <div class="behavior-item" style="border-left:4px solid #fbBF24;">
+                <div class="behavior-count" style="color:#fbbf24;">{{ behavior_stats.walking.count|default:0 }}</div>
+                <div class="behavior-label">Walking<br>
+                    ({{behavior_stats.walking.percentage|default:0|floatformat:1}}%)</div>
+            </div>
+            <div class="behavior-item" style="border-left:4px solid #a855f7;">
+                <div class="behavior-count" style="color:#a855f7;">{{ behavior_stats.talking.count|default:0 }}</div>
+                <div class="behavior-label">Talking<br>
+                    ({{behavior_stats.talking.percentage|default:0|floatformat:1}}%)</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Charts -->
+    <section class="charts-section">
+        <div class="chart-container glass-card">
+            <h3>📊 Behavior Distribution</h3>
+            <canvas id="resultsChart"></canvas>
+        </div>
+
+        {% if timeline_data %}
+        <div class="chart-container glass-card">
+            <h3>📈 Engagement Timeline</h3>
+            <canvas id="timelineChart"></canvas>
+        </div>
+        {% endif %}
+    </section>
+
+    <!-- Student-wise Breakdown -->
+    {% if student_stats %}
+    <section class="glass-card">
+        <h3 style="margin-bottom:var(--spacing-md);">👥 Student-wise Analysis</h3>
+        <div style="overflow-x:auto;">
+            <table class="student-table">
+                <thead>
+                    <tr>
+                        <th>Student ID</th>
+                        <th>Name</th>
+                        <th>Attentive</th>
+                        <th>Mobile</th>
+                        <th>Sleeping</th>
+                        <th>Walking</th>
+                        <th>Talking</th>
+                        <th>Total</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for student in student_stats %}
+                    <tr>
+                        <td>{{ student.student_id }}</td>
+                        <td>{{ student.name }}</td>
+                        <td>{{ student.behaviors.attentive|default:0 }}</td>
+                        <td>{{ student.behaviors.mobile_phone|default:0 }}</td>
+                        <td>{{ student.behaviors.sleeping|default:0 }}</td>
+                        <td>{{ student.behaviors.walking|default:0 }}</td>
+                        <td>{{ student.behaviors.talking|default:0 }}</td>
+                        <td><strong>{{ student.total_detections }}</strong></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+    {% endif %}
+
+    <!-- Unknown Student Breakdown -->
+    {% if unknown_stats %}
+    <section class="glass-card" style="margin-top:var(--spacing-xl);">
+        <h3 style="margin-bottom:var(--spacing-md);">🕵️ Unknown/Unregistered People</h3>
+        <p style="margin-bottom:var(--spacing-md); color:rgba(255,255,255,0.7);">
+            People detected without registered face IDs. Tracks are assigned unique IDs for this session (e.g.,
+            Unknown-001).
+        </p>
+        <div style="overflow-x:auto;">
+            <table class="student-table">
+                <thead>
+                    <tr>
+                        <th>Tracking ID</th>
+                        <th>Attentive</th>
+                        <th>Mobile</th>
+                        <th>Sleeping</th>
+                        <th>Walking</th>
+                        <th>Talking</th>
+                        <th>Total</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for unknown in unknown_stats %}
+                    <tr>
+                        <td>
+                            <span
+                                style="background:rgba(255,255,255,0.1); padding:4px 8px; border-radius:4px; font-family:monospace;">
+                                {{ unknown.id }}
+                            </span>
+                        </td>
+                        <td>{{ unknown.attentive|default:0 }}</td>
+                        <td>{{ unknown.mobile_phone|default:0 }}</td>
+                        <td>{{ unknown.sleeping|default:0 }}</td>
+                        <td>{{ unknown.walking|default:0 }}</td>
+                        <td>{{ unknown.talking|default:0 }}</td>
+                        <td><strong>{{ unknown.total_detections }}</strong></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+    {% endif %}
+
+    <!-- Actions -->
+    <section
+        style="margin-top:var(--spacing-xl); text-align:center; display:flex; gap:var(--spacing-md); justify-content:center; flex-wrap:wrap;">
+        {% if has_report %}
+        <a href="{% url 'reports:view' session.report.id %}" class="btn btn-success">
+            📄 View Report
+        </a>
+        {% else %}
+        <a href="{% url 'reports:generate' session.id %}" class="btn btn-primary">
+            📑 Generate Report
+        </a>
+        {% endif %}
+
+        <!-- Download Video Button -->
+        <a href="{{ session.video_file.url }}" download class="btn btn-primary">
+            ⬇️ Download Video
+        </a>
+
+        <a href="{% url 'dashboard' %}" class="btn btn-outline">
+            ← Back to Dashboard
+        </a>
+    </section>
+</main>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+    Chart.defaults.color = '#fff';
+    Chart.defaults.font.family = 'Inter';
+
+    // Results Pie Chart
+    const ctx = document.getElementById('resultsChart').getContext('2d');
+    new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+            labels: ['Attentive', 'Mobile Phone', 'Sleeping', 'Walking', 'Talking'],
+            datasets: [{
+                data: [
+                    {{ behavior_stats.attentive.count |default:0 }},
+            {{ behavior_stats.mobile_phone.count |default:0 }},
+                    {{ behavior_stats.sleeping.count |default:0 }},
+        {{ behavior_stats.walking.count |default:0 }},
+        {{ behavior_stats.talking.count |default:0 }}
+                ],
+        backgroundColor: [
+        'rgba(34, 197, 94, 0.8)',
+        'rgba(239, 68, 68, 0.8)',
+        'rgba(59, 130, 246, 0.8)',
+        'rgba(251, 191, 36, 0.8)',
+        'rgba(168, 85, 247, 0.8)'
+    ]
+        }]
+    },
+        options: {
+        responsive: true,
+        plugins: {
+            legend: { position: 'bottom', labels: { padding: 20 } }
+        }
+    }
+});
+
+    {% if timeline_data %}
+    // Timeline Chart
+    const timelineCtx = document.getElementById('timelineChart').getContext('2d');
+    const timelineData = {{ timeline_data| safe }};
+    new Chart(timelineCtx, {
+        type: 'line',
+        data: {
+            labels: timelineData.map(d => d.time),
+            datasets: [{
+                label: 'Engagement %',
+                data: timelineData.map(d => d.engagement),
+                borderColor: '#6366f1',
+                backgroundColor: 'rgba(99, 102, 241, 0.1)',
+                fill: true,
+                tension: 0.4
+            }]
+        },
+        options: {
+            responsive: true,
+            scales: {
+                y: { beginAtZero: true, max: 100 }
+            }
+        }
+    });
+    {% endif %}
+</script>
+{% endblock %}

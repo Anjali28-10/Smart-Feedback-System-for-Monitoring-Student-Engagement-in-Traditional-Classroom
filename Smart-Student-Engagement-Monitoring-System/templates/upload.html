@@ -1,0 +1,159 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Upload Video - Student Engagement Monitor{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/upload.css' %}">
+{% endblock %}
+
+{% block content %}
+<main class="container">
+    <div class="upload-container">
+        <!-- Hero Section -->
+        <section class="hero">
+            <h2 class="hero-title">Upload Classroom Video</h2>
+            <p class="hero-subtitle">Upload a video to analyze student engagement and behavior</p>
+        </section>
+
+        <!-- Upload Form -->
+        <div class="glass-card">
+            <form method="post" enctype="multipart/form-data" id="uploadForm">
+                {% csrf_token %}
+
+                <!-- Session Title -->
+                <div class="form-group">
+                    <label for="title" class="form-label">Session Title *</label>
+                    <input type="text" id="title" name="title" class="form-input"
+                        placeholder="e.g., Mathematics Class - January 28, 2026" required>
+                </div>
+
+                <!-- File Upload Zone -->
+                <div class="form-group">
+                    <label class="form-label">Video File *</label>
+                    <div class="upload-zone" id="uploadZone">
+                        <div class="upload-icon">🎥</div>
+                        <div class="upload-text">Drag and drop your video here</div>
+                        <div class="upload-hint">or click to browse</div>
+                        <div class="upload-hint mt-2">Supported:MP4, AVI, MOV, MKV (Max 500MB)</div>
+                        <input type="file" id="videoFile" name="video_file" class="file-input"
+                            accept=".mp4,.avi,.mov,.mkv" required>
+                    </div>
+
+                    <!-- Selected File Display -->
+                    <div id="selectedFile" class="selected-file" style="display:none;">
+                        <div class="selected-file-icon">📄</div>
+                        <div class="selected-file-info">
+                            <div class="selected-file-name" id="fileName"></div>
+                            <div class="selected-file-size" id="fileSize"></div>
+                        </div>
+                        <button type="button" onclick="clearFile()"
+                            style="background:none; border:none; color:var(--danger); cursor:pointer; font-size:24px;">×</button>
+                    </div>
+                </div>
+
+                <!-- Submit Button -->
+                <div class="form-group">
+                    <button type="submit" class="btn btn-primary" style="width:100%;" id="submitBtn">
+                        <span>🚀 Start Analysis</span>
+                    </button>
+                </div>
+
+                <!-- Processing Info -->
+                <div
+                    style="margin-top:var(--spacing-lg); padding:var(--spacing-md); background:rgba(33, 150, 243, 0.1); border:1px solid rgba(33, 150, 243, 0.3); border-radius:var(--radius-md);">
+                    <strong>ℹ️ Processing Information:</strong>
+                    <ul style="margin-top:8px; padding-left:20px; color:rgba(255,255,255,0.8);">
+                        <li>Video processing may take several minutes depending on file size</li>
+                        <li>You will be redirected to the processing status page</li>
+                        <li>The system will detect behaviors like phone usage, sleeping, walking, etc.</li>
+                        <li>Results can be viewed once processing is complete</li>
+                    </ul>
+                </div>
+            </form>
+        </div>
+    </div>
+</main>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Upload Zone Functionality
+    const uploadZone = document.getElementById('uploadZone');
+    const fileInput = document.getElementById('videoFile');
+    const selectedFileDiv = document.getElementById('selectedFile');
+    const fileName = document.getElementById('fileName');
+    const fileSize = document.getElementById('fileSize');
+    const submitBtn = document.getElementById('submitBtn');
+
+    // Click to browse
+    uploadZone.addEventListener('click', () => {
+        fileInput.click();
+    });
+
+    // Drag and drop
+    uploadZone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        uploadZone.classList.add('dragover');
+    });
+
+    uploadZone.addEventListener('dragleave', () => {
+        uploadZone.classList.remove('dragover');
+    });
+
+    uploadZone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        uploadZone.classList.remove('dragover');
+
+        const files = e.dataTransfer.files;
+        if (files.length > 0) {
+            fileInput.files = files;
+            displaySelectedFile(files[0]);
+        }
+    });
+
+    // File selection
+    fileInput.addEventListener('change', (e) => {
+        if (e.target.files.length > 0) {
+            displaySelectedFile(e.target.files[0]);
+        }
+    });
+
+    // Display selected file
+    function displaySelectedFile(file) {
+        fileName.textContent = file.name;
+        fileSize.textContent = formatFileSize(file.size);
+        selectedFileDiv.style.display = 'flex';
+        uploadZone.style.display = 'none';
+    }
+
+    // Clear file
+    function clearFile() {
+        fileInput.value = '';
+        selectedFileDiv.style.display = 'none';
+        uploadZone.style.display = 'block';
+    }
+
+    // Format file size
+    function formatFileSize(bytes) {
+        if (bytes === 0) return '0 Bytes';
+        const k = 1024;
+        const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+        const i = Math.floor(Math.log(bytes) / Math.log(k));
+        return Math.round(bytes / Math.pow(k, i) * 100) / 100 + ' ' + sizes[i];
+    }
+
+    // Form submission
+    document.getElementById('uploadForm').addEventListener('submit', (e) => {
+        const file = fileInput.files[0];
+        if (file && file.size > 524288000) { // 500MB
+            e.preventDefault();
+            alert('File size exceeds 500MB limit');
+            return;
+        }
+
+        submitBtn.innerHTML = '<span class="spinner" style="width:20px; height:20px; border-width:2px;"></span> Uploading...';
+        submitBtn.disabled = true;
+    });
+</script>
+{% endblock %}

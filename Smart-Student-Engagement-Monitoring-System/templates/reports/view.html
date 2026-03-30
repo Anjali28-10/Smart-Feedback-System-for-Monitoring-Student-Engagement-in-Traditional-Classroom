@@ -1,0 +1,97 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Report - {{ report.session.title }}{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/dashboard.css' %}">
+{% endblock %}
+
+{% block content %}
+<main class="container">
+    <div class="glass-card" style="max-width:1000px; margin:0 auto;">
+        <!-- Report Header -->
+        <div
+            style="text-align:center; margin-bottom:var(--spacing-xl); padding-bottom:var(--spacing-xl); border-bottom:2px solid rgba(255,255,255,0.1);">
+            <h2 style="margin-bottom:8px;">📊 Engagement Analysis Report</h2>
+            <h3 style="color:rgba(255,255,255,0.8); margin-bottom:var(--spacing-md);">{{ report.session.title }}</h3>
+            <div style="color:rgba(255,255,255,0.6);">
+                Generated:{{ report.generated_at|date:"M d, Y - h:i A" }}
+            </div>
+        </div>
+
+        <!-- Summary Stats -->
+        <div
+            style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:var(--spacing-lg); margin-bottom:var(--spacing-xl);">
+            <div
+                style="text-align:center; padding:var(--spacing-md); background:var(--glass-dark-bg); border-radius:var(--radius-md);">
+                <div style="font-size:0.85rem; color:rgba(255,255,255,0.6); margin-bottom:8px;">Engagement Score
+                </div>
+                <div
+                    style="font-size:2.5rem; font-weight:800; color:{% if report.avg_engagement_score >= 70 %}#22c55e{% elif report.avg_engagement_score >= 50 %}#fbbf24{% else %}#ef4444{% endif %};">
+                    {{ report.avg_engagement_score|floatformat:1 }}%
+                </div>
+            </div>
+
+            <div
+                style="text-align:center; padding:var(--spacing-md); background:var(--glass-dark-bg); border-radius:var(--radius-md);">
+                <div style="font-size:0.85rem; color:rgba(255,255,255,0.6); margin-bottom:8px;">Students Identified
+                </div>
+                <div style="font-size:2.5rem; font-weight:800; color:#6366f1;">{{ report.unique_students_identified }}</div>
+            </div>
+
+            <div
+                style="text-align:center; padding:var(--spacing-md); background:var(--glass-dark-bg); border-radius:var(--radius-md);">
+                <div style="font-size:0.85rem; color:rgba(255,255,255,0.6); margin-bottom:8px;">Total Detections
+                </div>
+                <div style="font-size:2.5rem; font-weight:800; color:#8b5cf6;">{{ report.total_detections }}</div>
+            </div>
+        </div>
+
+        <!-- Behavior Breakdown -->
+        <h3 style="margin-bottom:var(--spacing-md);">Behavior Analysis</h3>
+        <div
+            style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:var(--spacing-md); margin-bottom:var(--spacing-xl);">
+            {% for behavior, data in behavior_summary.items %}
+            <div
+                style="padding:var(--spacing-md); background:var(--glass-dark-bg); border-radius:var(--radius-md); text-align:center;">
+                <div style="font-size:1.5rem; font-weight:700; margin-bottom:4px;">{{ data.count }}</div>
+                <div
+                    style="font-size:0.85rem; color:rgba(255,255,255,0.7); text-transform:capitalize; margin-bottom:4px;">
+                    {{ behavior }}</div>
+                <div style="font-size:0.8rem; color:rgba(255,255,255,0.5);">{{ data.percentage }}%</div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- Download Options -->
+        <div
+            style="padding:var(--spacing-lg); background:rgba(99, 102, 241, 0.1); border:1px solid rgba(99, 102, 241, 0.3); border-radius:var(--radius-md); margin-bottom:var(--spacing-xl);">
+            <h4 style="margin-bottom:var(--spacing-md);">📥 Download Report</h4>
+            <div style="display:flex; gap:var(--spacing-md);">
+                {% if report.pdf_file %}
+                <a href="{% url 'reports:download_pdf' report.id %}" class="btn btn-success">
+                    📄 Download PDF
+                </a>
+                {% else %}
+                <button class="btn btn-outline" disabled>PDF Not Available</button>
+                {% endif %}
+
+                {% if report.excel_file %}
+                <a href="{% url 'reports:download_excel' report.id %}" class="btn btn-success">
+                    📊 Download Excel
+                </a>
+                {% else %}
+                <button class="btn btn-outline" disabled>Excel Not Available</button>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Actions -->
+        <div style="text-align:center;">
+            <a href="{% url 'monitoring:results' report.session.id %}" class="btn btn-primary">View Full Results</a>
+            <a href="{% url 'reports:list' %}" class="btn btn-outline">← Back to Reports</a>
+        </div>
+    </div>
+</main>
+{% endblock %}

@@ -1,0 +1,72 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Students - Student Engagement Monitor{% endblock %}
+
+{% block content %}
+<main class="container">
+    <section class="hero">
+        <h2 class="hero-title">Student Management</h2>
+        <p class="hero-subtitle">Manage and view student engagement history</p>
+    </section>
+
+    <div class="glass-card">
+        <div
+            style="display:flex; justify-content:space-between; align-items:center; margin-bottom:var(--spacing-lg);">
+            <h3>All Students ({{ students.count }})</h3>
+            <a href="/admin/students/student/add/" target="_blank" class="btn btn-primary">
+                ➕ Add Student
+            </a>
+        </div>
+
+        {% if students %}
+        <div
+            style="display:grid; grid-template-columns:repeat(auto-fill, minmax(300px, 1fr)); gap:var(--spacing-lg);">
+            {% for student in students %}
+            <div class="glass-card" style="padding:var(--spacing-md);">
+                <div
+                    style="display:flex; align-items:center; gap:var(--spacing-md); margin-bottom:var(--spacing-sm);">
+                    {% if student.photo %}
+                    <img src="{{ student.photo.url }}" alt="{{ student.name }}"
+                        style="width:80px; height:80px; border-radius:50%; object-fit:cover;">
+                    {% else %}
+                    <div
+                        style="width:80px; height:80px; border-radius:50%; background:var(--gradient-primary); display:flex; align-items:center; justify-content:center; font-size:2rem;">
+                        👤
+                    </div>
+                    {% endif %}
+                    <div>
+                        <h4 style="margin-bottom:4px;">{{ student.name }}</h4>
+                        <div style="color:rgba(255,255,255,0.6); font-size:0.9rem;">ID:{{ student.student_id }}</div>
+                    </div>
+                </div>
+
+                <div
+                    style="margin-top:var(--spacing-md); padding-top:var(--spacing-md); border-top:1px solid rgba(255,255,255,0.1);">
+                    <div style="font-size:0.85rem; color:rgba(255,255,255,0.7); margin-bottom:4px;">
+                        📧 {{ student.email|default:"No email" }}
+                    </div>
+                    <div style="font-size:0.85rem; color:rgba(255,255,255,0.7);">
+                        📅 Enrolled:{{ student.enrollment_date|date:"M d, Y" }}
+                    </div>
+                </div>
+
+                <div style="margin-top:var(--spacing-md);">
+                    <a href="{% url 'students:detail' student.pk %}" class="btn btn-outline"
+                        style="width:100%; font-size:0.9rem; padding:8px;">
+                        View Details
+                    </a>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <div class="empty-state-icon">👥</div>
+            <p>No students added yet.</p>
+            <a href="/admin/students/student/add/" target="_blank" class="btn btn-primary mt-3">Add First Student</a>
+        </div>
+        {% endif %}
+    </div>
+</main>
+{% endblock %}
